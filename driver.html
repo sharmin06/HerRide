@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Her Ride — Driver</title>
+<link rel="stylesheet" href="shared.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="sos.js"></script>
+<style>
+.page { display: none; min-height: 100vh; }
+.page.active { display: block; }
+/* Override accent to green for driver */
+body { --accent: var(--green); }
+.auth-left { background: #0f4d2e; }
+.auth-left::after { background: rgba(255,255,255,.03); }
+.btn-full { background: var(--green); }
+.btn-full:hover { background: #145e38; }
+.back-btn:hover { color: var(--green); }
+.auth-pill { background: rgba(255,255,255,.09); color: #7dcda0; }
+/* rating stars for driver */
+.stars-row { display: flex; gap: 3px; margin: 6px 0; }
+.star { font-size: 22px; cursor: pointer; color: #ddd; transition: color .15s; }
+.star.filled { color: #F4A636; }
+/* earnings chart bar */
+.earn-bar { height: 6px; background: var(--rose-light); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.earn-bar-fill { height: 100%; background: var(--rose); border-radius: 3px; transition: width .6s; }
+/* active trip indicator */
+.active-trip-banner { background: var(--green); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
+.active-trip-banner span { color: #fff; font-size: 13px; font-weight: 500; }
+.active-trip-banner .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse2 1.2s infinite; }
+@keyframes pulse2 { 0%,100%{opacity:1}50%{opacity:.3} }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" id="nav">
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M12 12v8M9 18h6"/></svg></div>
+    <span class="nav-logo-text">Her Ride</span>
+  </a>
+  <div class="nav-right" id="nav-right">
+    <span class="nav-badge" style="background:var(--green-light);color:var(--green)">Driver</span>
+    <button class="nav-link" onclick="showPage('login')">Log in</button>
+    <button class="btn-nav" style="background:var(--green)" onclick="showPage('signup')">Register as Driver</button>
+  </div>
+</nav>
+
+<!-- DRIVER LOGIN -->
+<div class="page" id="page-login">
+  <div class="auth-page">
+    <div class="auth-left" style="background:#0f4d2e">
+      <div class="auth-brand" style="color:#7dcda0">Her Ride · Driver</div>
+      <h2>Start earning safely today.</h2>
+      <p>Log in to your driver dashboard. Go online, receive verified women riders, and earn on your schedule.</p>
+      <div class="auth-pills" style="margin-top:28px">
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">✓ Women riders only</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">📍 GPS navigation</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">💰 Daily earnings</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">🆘 Safety support</div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-inner">
+        <button class="back-btn" onclick="window.location.href='index.html'"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>Back to home</button>
+        <h2>Driver Login</h2>
+        <p class="auth-sub">Log in to your Her Ride driver account.</p>
+        <div class="fg"><label>Phone number</label><input type="tel" id="login-phone" placeholder="+91 98765 43210"/></div>
+        <div class="fg"><label>Password</label><input type="password" id="login-pass" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn-full green" id="login-btn" onclick="doLogin()">Log in as Driver</button>
+        <div class="ai-box" id="login-ai"></div>
+        <div class="form-switch">New driver? <a onclick="showPage('signup')">Register here</a></div>
+        <div class="form-switch" style="margin-top:8px">Are you a rider? <a href="rider.html">Rider login →</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVER SIGNUP -->
+<div class="page" id="page-signup">
+  <div class="auth-page">
+    <div class="auth-left" style="background:#0f4d2e">
+      <div class="auth-brand" style="color:#7dcda0">Her Ride · Driver</div>
+      <h2>Drive. Earn. Empower.</h2>
+      <p>Join our fleet of verified women drivers. Set your own hours, earn well, and ride with confidence knowing all your passengers are verified women too.</p>
+      <div class="auth-pills" style="margin-top:28px">
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">✓ Flexible hours</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">💰 ₹800–2000/day</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">🛡 Safety first</div>
+        <div class="auth-pill" style="background:rgba(255,255,255,.09);color:#7dcda0">👩 All-women community</div>
+      </div>
+    </div>
+    <div class="auth-right" style="overflow-y:auto;max-height:100vh">
+      <div class="auth-inner" style="padding:20px 0">
+        <button class="back-btn" onclick="window.location.href='index.html'"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>Back to home</button>
+        <h2>Register as Driver</h2>
+        <p class="auth-sub">Join Her Ride's fleet of verified women drivers.</p>
+        <div class="notice">All drivers must be women and provide valid ID. Your background will be verified before activation.</div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Personal details</div>
+        <div class="fg"><label>Full name</label><input type="text" id="su-name" placeholder="Radha Mehta"/></div>
+        <div class="fg"><label>Phone number</label><input type="tel" id="su-phone" placeholder="+91 98765 43210"/></div>
+        <div class="fg"><label>Email address</label><input type="email" id="su-email" placeholder="radha@email.com"/></div>
+        <div class="fg"><label>City</label>
+          <select id="su-city"><option value="">Select your city</option><option>Mumbai</option><option>Delhi</option><option>Bengaluru</option><option>Chennai</option><option>Hyderabad</option><option>Pune</option><option>Kolkata</option></select>
+        </div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 12px">Vehicle details</div>
+        <div class="fg"><label>Vehicle number</label><input type="text" id="su-vehicle" placeholder="MH 02 AB 4567"/></div>
+        <div class="fg"><label>Vehicle model</label><input type="text" id="su-model" placeholder="Maruti Swift / Honda Amaze"/></div>
+        <div class="fg"><label>Vehicle colour</label><input type="text" id="su-color" placeholder="White / Silver"/></div>
+        <div class="fg"><label>Vehicle type</label>
+          <select id="su-vtype"><option value="">Select type</option><option value="mini">Mini (Hatchback)</option><option value="prime">Prime (Sedan)</option><option value="share">Share eligible</option></select>
+        </div>
+        <div class="fg"><label>Driver's licence number</label><input type="text" id="su-licence" placeholder="MH-0119900000097"/></div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 12px">Emergency contact</div>
+        <div class="fg"><label>Emergency contact name</label><input type="text" id="su-ec-name" placeholder="Family member / Friend"/></div>
+        <div class="fg"><label>Emergency contact phone</label><input type="tel" id="su-ec-phone" placeholder="+91 98765 00000"/></div>
+
+        <div class="fg"><label>Password</label><input type="password" id="su-pass" placeholder="Create a strong password"/></div>
+        <button class="btn-full green" id="su-btn" onclick="doSignup()">Register as Driver</button>
+        <div class="ai-box" id="su-ai"></div>
+        <div class="form-switch">Already registered? <a onclick="showPage('login')">Log in</a></div>
+        <div class="form-switch" style="margin-top:8px">Need a ride? <a href="rider.html">Rider signup →</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVER APP -->
+<div class="page" id="page-app">
+  <div class="app-layout">
+    <!-- DRIVER SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-header">
+        <div class="user-row">
+          <div class="user-av green" id="d-av">R</div>
+          <div>
+            <div class="user-name" id="d-name">Radha Mehta</div>
+            <div class="user-tag tag-driver">Verified driver</div>
+          </div>
+        </div>
+        <!-- Vehicle info -->
+        <div style="background:var(--green-light);border-radius:10px;padding:10px 12px;font-size:12px;color:#1B5E20;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:500" id="d-car-display">—</div>
+            <div style="font-size:11px;opacity:.7" id="d-plate-display">—</div>
+          </div>
+          <span class="status-pill" id="d-status-pill" style="font-size:11px">Offline</span>
+        </div>
+      </div>
+
+      <!-- ONLINE TOGGLE -->
+      <div class="online-bar">
+        <span class="online-label" id="online-label">Go online to accept rides</span>
+        <div class="sw-wrap" id="sw-toggle" onclick="toggleOnline()"></div>
+      </div>
+
+      <!-- EARNINGS CARD -->
+      <div class="earn-card">
+        <div class="earn-row" style="margin-bottom:10px">
+          <div><div class="earn-label">Today's earnings</div><div class="earn-val" id="d-earn">₹0</div></div>
+          <div style="text-align:right"><div class="earn-label">Trips today</div><div class="earn-val" id="d-trips">0</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <div style="font-size:11px;color:var(--rose-mid)">Daily target: ₹1,200</div>
+          <div style="font-size:11px;color:var(--rose-mid)" id="earn-pct">0%</div>
+        </div>
+        <div class="earn-bar"><div class="earn-bar-fill" id="earn-bar" style="width:0%"></div></div>
+      </div>
+
+      <!-- CURRENT TRIP (when active) -->
+      <div id="active-trip-section" style="display:none">
+        <div class="active-trip-banner">
+          <div style="display:flex;align-items:center;gap:8px"><div class="dot"></div><span id="trip-status-text">En route to pickup</span></div>
+          <span style="font-size:13px;font-weight:600;color:#fff" id="active-fare-d">₹—</span>
+        </div>
+        <div class="sb-section">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div class="req-av" id="at-av">P</div>
+            <div>
+              <div style="font-size:14px;font-weight:500;color:var(--ink)" id="at-name">—</div>
+              <div style="font-size:11px;color:var(--muted)">★ 4.8 rider</div>
+            </div>
+            <div style="margin-left:auto;font-size:20px;font-family:var(--fd);font-weight:600;color:var(--rose)" id="at-fare">—</div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;background:var(--cream);border-radius:9px;padding:10px 12px;margin-bottom:12px" id="at-route">—</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-secondary" style="background:var(--green-light);color:var(--green)" onclick="completeTrip()">Complete trip</button>
+            <button class="btn-outline" onclick="cancelTrip()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RATING SECTION (after trip) -->
+      <div id="rating-section" style="display:none">
+        <div class="sb-section">
+          <div class="sb-section-title">Rate your rider</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:10px">How was <span id="rate-name">the rider</span>?</div>
+          <div class="stars-row" id="stars-row">
+            <div class="star" onclick="setRating(1)">★</div>
+            <div class="star" onclick="setRating(2)">★</div>
+            <div class="star" onclick="setRating(3)">★</div>
+            <div class="star" onclick="setRating(4)">★</div>
+            <div class="star" onclick="setRating(5)">★</div>
+          </div>
+          <button class="btn-full green" style="margin-top:10px" onclick="submitRating()">Submit & go online</button>
+        </div>
+      </div>
+
+      <!-- TRIP HISTORY -->
+      <div class="sb-section" style="flex:1;overflow-y:auto">
+        <div class="sb-section-title">Trip history</div>
+        <div class="trip-list" id="trip-history">
+          <div style="font-size:13px;color:var(--muted);text-align:center;padding:20px 0">No trips yet today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="map-col">
+      <div id="driver-map" class="map-full"></div>
+
+      <!-- INCOMING REQUEST NOTIFICATION -->
+      <div class="req-notification" id="req-notification">
+        <div class="req-header">
+          <span>New ride request!</span>
+          <div class="req-timer" id="req-timer">15</div>
+        </div>
+        <div class="req-body">
+          <div class="req-rider-row">
+            <div class="req-av" id="req-av">P</div>
+            <div>
+              <div style="font-size:14px;font-weight:500;color:var(--ink)" id="req-rider-name">Rider</div>
+              <div style="font-size:11px;color:var(--muted)">★ 4.8 · Verified rider</div>
+            </div>
+            <div style="margin-left:auto"><span class="tag tag-pink" id="req-type">Her Mini</span></div>
+          </div>
+          <div class="req-route" id="req-route">
+            📍 Bandra West → BKC, Mumbai
+          </div>
+          <div class="req-meta">
+            <div class="req-meta-item"><span>Fare</span><strong id="req-fare">₹—</strong></div>
+            <div class="req-meta-item"><span>Distance</span><strong id="req-dist">— km</strong></div>
+            <div class="req-meta-item"><span>ETA to rider</span><strong id="req-eta">— min</strong></div>
+          </div>
+          <div class="req-acts">
+            <button class="btn-accept" onclick="acceptRide()">✓ Accept</button>
+            <button class="btn-decline" onclick="declineRide()">Decline</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-overlay">
+        <div class="map-card"><h4>Status</h4><p id="map-status" style="font-size:13px;color:var(--muted)">Offline</p></div>
+        <div class="map-card" id="d-eta-card" style="display:none"><h4>ETA to pickup</h4><p id="d-eta-val">—</p></div>
+      </div>
+
+      <div class="sos-area">
+        <div class="sos-hint">Emergency?</div>
+        <button class="sos-btn" id="sos-btn" onclick="openSOS()">SOS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SOS MODAL -->
+<div class="overlay" id="sos-modal">
+  <div class="modal">
+    <div class="modal-icon" style="background:#FFEBEE"><svg style="stroke:#D32F2F" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+    <h3 style="color:#D32F2F">Emergency SOS</h3>
+    <div class="sos-countdown" id="sos-count">5</div>
+    <p id="sos-msg">Auto-sending in 5 seconds. Press Cancel if you're safe.</p>
+    <div class="contact-list">
+      <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Alerting contacts</div>
+      <div class="contact-item" id="ec1"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2A19.79 19.79 0 013.09 4.18 2 2 0 015.09 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L9.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg><span id="ec1-name">Emergency Contact</span></div>
+      <div class="contact-item" id="ec2"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2A19.79 19.79 0 013.09 4.18 2 2 0 015.09 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L9.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>Her Ride Safety Team</div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn-danger" id="sos-confirm" onclick="triggerSOS()">Send SOS now</button>
+      <button class="btn-cancel" onclick="closeSOS()">Cancel — I'm safe</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+// ===== STATE =====
+let DMAP, driverSelfMarker, riderPickupMarker, routeLayer;
+let driverOnline = false;
+let currentTrip = null;
+let reqTimer = null;
+let sosTimer = null;
+let currentRating = 0;
+let totalEarnings = 0;
+let totalTrips = 0;
+
+// ===== PAGES =====
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  window.scrollTo(0, 0);
+  if (p === 'app') initDriverMap();
+}
+
+// ===== AUTH =====
+async function doLogin() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  const btn = document.getElementById('login-btn');
+  const box = document.getElementById('login-ai');
+  if (!phone || !pass) { HR.toast('Please fill in all fields'); return; }
+  btn.innerHTML = '<span class="spin"></span>Logging in...'; btn.disabled = true;
+  const user = HR.getUser(phone);
+  if (!user) { HR.toast('No account found. Please register first.'); btn.innerHTML = 'Log in as Driver'; btn.disabled = false; return; }
+  if (user.password !== pass) { HR.toast('Incorrect password'); btn.innerHTML = 'Log in as Driver'; btn.disabled = false; return; }
+  if (user.role !== 'driver') { HR.toast('This is a driver login. Use rider.html for rider login.'); btn.innerHTML = 'Log in as Driver'; btn.disabled = false; return; }
+  HR.setSession(user);
+  try {
+    const resp = await HR.claude(`A woman driver named ${user.name} just logged into Her Ride driver app. Write a short energetic 1-sentence welcome. Mention she can go online now. No markdown.`);
+    box.innerHTML = `<div class="ai-label">Her Ride AI</div>${resp}`; box.classList.add('show');
+  } catch(e) { box.innerHTML = `<div class="ai-label">Her Ride AI</div>Welcome back, ${user.name}! Go online to start receiving rides.`; box.classList.add('show'); }
+  updateDriverUI(user);
+  setTimeout(() => showPage('app'), 1400);
+  btn.innerHTML = 'Log in as Driver'; btn.disabled = false;
+}
+
+async function doSignup() {
+  const name = document.getElementById('su-name').value.trim();
+  const phone = document.getElementById('su-phone').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const city = document.getElementById('su-city').value;
+  const vehicle = document.getElementById('su-vehicle').value.trim();
+  const model = document.getElementById('su-model').value.trim();
+  const color = document.getElementById('su-color').value.trim();
+  const vtype = document.getElementById('su-vtype').value;
+  const licence = document.getElementById('su-licence').value.trim();
+  const ecName = document.getElementById('su-ec-name').value.trim();
+  const ecPhone = document.getElementById('su-ec-phone').value.trim();
+  const pass = document.getElementById('su-pass').value.trim();
+  const btn = document.getElementById('su-btn');
+  const box = document.getElementById('su-ai');
+  if (!name||!phone||!email||!city||!vehicle||!model||!pass||!vtype) { HR.toast('Please fill all required fields'); return; }
+  if (HR.getUser(phone)) { HR.toast('Account already exists. Please log in.'); return; }
+  btn.innerHTML = '<span class="spin"></span>Registering...'; btn.disabled = true;
+  const user = {
+    name, phone, email, city, password: pass, role: 'driver',
+    vehicle, model, color: color||'White', vtype, licence,
+    ecName: ecName||'Emergency Contact', ecPhone,
+    rating: '5.0', trips: '0', joinedAt: Date.now()
+  };
+  HR.saveUser(user); HR.setSession(user);
+  try {
+    const resp = await HR.claude(`A woman named ${name} from ${city} just registered as a driver on Her Ride, India's all-women cab platform. Her vehicle is a ${color} ${model}. Write a warm 2-sentence welcome. Celebrate this milestone. No markdown.`);
+    box.innerHTML = `<div class="ai-label">Welcome to the fleet!</div>${resp}`; box.classList.add('show');
+  } catch(e) { box.innerHTML = `<div class="ai-label">Welcome to the fleet!</div>Congratulations, ${name}! You're now part of India's safest all-women driver community. Start earning today!`; box.classList.add('show'); }
+  updateDriverUI(user);
+  setTimeout(() => showPage('app'), 1800);
+  btn.innerHTML = 'Register as Driver'; btn.disabled = false;
+}
+
+function updateDriverUI(user) {
+  const nr = document.getElementById('nav-right');
+  nr.innerHTML = `<span class="nav-badge" style="background:var(--green-light);color:var(--green)">Driver</span><div class="nav-user"><div class="nav-avatar" style="background:var(--green-light);color:var(--green)">${user.name[0].toUpperCase()}</div>${user.name.split(' ')[0]}</div><button class="nav-link" onclick="doLogout()">Log out</button>`;
+  document.getElementById('d-av').textContent = user.name[0].toUpperCase();
+  document.getElementById('d-name').textContent = user.name;
+  const carTxt = user.color + ' ' + (user.model || '—');
+  document.getElementById('d-car-display').textContent = carTxt;
+  document.getElementById('d-plate-display').textContent = user.vehicle || '—';
+  const ec = document.getElementById('ec1-name');
+  if (ec) ec.textContent = user.ecName || 'Emergency Contact';
+  // Load saved earnings
+  const saved = HR.load('driver_stats_' + user.phone, { earnings: 0, trips: 0 });
+  totalEarnings = saved.earnings; totalTrips = saved.trips;
+  updateEarningsUI();
+}
+
+function doLogout() { HR.clearSession(); location.reload(); }
+
+function updateEarningsUI() {
+  document.getElementById('d-earn').textContent = '₹' + totalEarnings;
+  document.getElementById('d-trips').textContent = totalTrips;
+  const pct = Math.min(100, Math.round(totalEarnings / 1200 * 100));
+  document.getElementById('earn-pct').textContent = pct + '%';
+  document.getElementById('earn-bar').style.width = pct + '%';
+}
+
+// ===== MAP =====
+function initDriverMap() {
+  if (DMAP) return;
+  DMAP = L.map('driver-map', { zoomControl: true }).setView([19.076, 72.877], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(DMAP);
+  const dIcon = makeIcon('#1A7A4A', 14);
+  driverSelfMarker = L.marker([19.076, 72.877], { icon: dIcon }).addTo(DMAP).bindPopup('<b>Your position</b>');
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(p => {
+      const ll = [p.coords.latitude, p.coords.longitude];
+      driverSelfMarker.setLatLng(ll); DMAP.setView(ll, 15);
+    }, () => {});
+  }
+}
+
+function makeIcon(color, size) {
+  return L.divIcon({ html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>`, className: '', iconAnchor: [size/2, size/2] });
+}
+
+// ===== ONLINE TOGGLE =====
+function toggleOnline() {
+  if (currentTrip) { HR.toast("Can't go offline during an active trip"); return; }
+  driverOnline = !driverOnline;
+  const tog = document.getElementById('sw-toggle');
+  const lbl = document.getElementById('online-label');
+  const ms = document.getElementById('map-status');
+  const pill = document.getElementById('d-status-pill');
+  tog.classList.toggle('on', driverOnline);
+  if (driverOnline) {
+    lbl.textContent = 'Online — accepting rides';
+    ms.textContent = '● Online'; ms.style.color = '#1A7A4A';
+    pill.className = 'status-pill status-online'; pill.textContent = 'Online';
+    HR.startPolling(checkForRequests, 2000);
+    HR.toast('You\'re online! Waiting for ride requests.', 'success');
+  } else {
+    lbl.textContent = 'Go online to accept rides';
+    ms.textContent = 'Offline'; ms.style.color = '#888';
+    pill.className = 'status-pill status-offline'; pill.textContent = 'Offline';
+    HR.stopPolling();
+    hideReqNotification();
+  }
+}
+
+// ===== REQUEST POLLING =====
+let lastReqId = null;
+function checkForRequests() {
+  const req = HR.getRideRequest();
+  if (!req) return;
+  if (req.status !== 'pending') return;
+  if (req.id === lastReqId) return;
+  lastReqId = req.id;
+  showReqNotification(req);
+}
+
+function showReqNotification(req) {
+  document.getElementById('req-av').textContent = req.riderInit || req.riderName[0];
+  document.getElementById('req-rider-name').textContent = req.riderName;
+  document.getElementById('req-type').textContent = req.rideTypeName;
+  document.getElementById('req-route').innerHTML = `📍 <b>${req.pickupName}</b><br>🎯 ${req.destName}`;
+  document.getElementById('req-fare').textContent = '₹' + req.fare;
+  document.getElementById('req-dist').textContent = req.distKm + ' km';
+  document.getElementById('req-eta').textContent = req.eta + ' min';
+  document.getElementById('req-notification').classList.add('show');
+  // Show on map
+  if (DMAP && req.pickupLatLng) {
+    if (riderPickupMarker) DMAP.removeLayer(riderPickupMarker);
+    riderPickupMarker = L.marker(req.pickupLatLng, { icon: makeIcon('#B5294E', 12) }).addTo(DMAP).bindPopup('<b>Pickup: ' + req.riderName + '</b>');
+    DMAP.setView(req.pickupLatLng, 14);
+  }
+  // 15 second accept timer
+  let t = 15;
+  document.getElementById('req-timer').textContent = t;
+  clearInterval(reqTimer);
+  reqTimer = setInterval(() => {
+    t--;
+    document.getElementById('req-timer').textContent = t;
+    if (t <= 0) { clearInterval(reqTimer); autoDecline(); }
+  }, 1000);
+}
+
+function hideReqNotification() {
+  document.getElementById('req-notification').classList.remove('show');
+  clearInterval(reqTimer);
+}
+
+function autoDecline() {
+  hideReqNotification();
+  lastReqId = null;
+  HR.toast('Request timed out');
+}
+
+function acceptRide() {
+  clearInterval(reqTimer);
+  hideReqNotification();
+  const req = HR.getRideRequest();
+  if (!req) { HR.toast('Request no longer available'); return; }
+  const session = HR.getSession();
+  const driver = {
+    name: session.name,
+    init: session.name[0].toUpperCase(),
+    rating: session.rating || '5.0',
+    trips: session.trips || '0',
+    car: (session.color || 'White') + ' ' + (session.model || 'Car'),
+    plate: session.vehicle || '—',
+    phone: session.phone
+  };
+  HR.assignDriver(driver);
+  currentTrip = { ...req, driver };
+  showActiveTrip(currentTrip);
+  HR.toast('Ride accepted! Navigate to pickup.', 'success');
+  // Update map
+  if (DMAP && req.destLatLng) {
+    if (routeLayer) DMAP.removeLayer(routeLayer);
+    routeLayer = L.polyline([req.pickupLatLng, req.destLatLng], { color: '#1A7A4A', weight: 4, opacity: .8, dashArray: '8,4' }).addTo(DMAP);
+    DMAP.fitBounds(routeLayer.getBounds(), { padding: [50, 50] });
+  }
+  document.getElementById('d-eta-card').style.display = 'block';
+  document.getElementById('d-eta-val').textContent = req.eta + ' min';
+  HR.stopPolling();
+  startTripPolling();
+}
+
+function startTripPolling() {
+  HR.startPolling(() => {
+    const req = HR.getRideRequest();
+    if (!req) return;
+    if (req.status === 'cancelled') {
+       HR.toast('Rider cancelled the ride.', 'danger');
+       cancelTrip();
+    }
+    if (req.sos_active) {
+       HR.toast('🆘 EMERGENCY: Rider triggered SOS!', 'danger');
+       document.getElementById('trip-status-text').textContent = '🆘 RIDER SOS ACTIVE';
+       document.getElementById('active-trip-section').style.border = '2px solid #D32F2F';
+    }
+  }, 2000);
+}
+
+function declineRide() {
+  hideReqNotification();
+  lastReqId = null;
+  HR.toast('Request declined. Waiting for next...');
+}
+
+function showActiveTrip(trip) {
+  document.getElementById('active-trip-section').style.display = 'block';
+  document.getElementById('rating-section').style.display = 'none';
+  document.getElementById('at-av').textContent = trip.riderInit || trip.riderName[0];
+  document.getElementById('at-name').textContent = trip.riderName;
+  document.getElementById('at-fare').textContent = '₹' + trip.fare;
+  document.getElementById('active-fare-d').textContent = '₹' + trip.fare;
+  document.getElementById('at-route').textContent = trip.pickupName + ' → ' + trip.destName;
+  document.getElementById('trip-status-text').textContent = 'En route to pickup';
+  const ms = document.getElementById('map-status');
+  ms.textContent = '● Active trip'; ms.style.color = '#E65100';
+  const pill = document.getElementById('d-status-pill');
+  pill.className = 'status-pill status-busy'; pill.textContent = 'On trip';
+}
+
+function completeTrip() {
+  if (!currentTrip) return;
+  totalEarnings += currentTrip.fare;
+  totalTrips++;
+  const session = HR.getSession();
+  HR.save('driver_stats_' + session.phone, { earnings: totalEarnings, trips: totalTrips });
+  updateEarningsUI();
+  // Add to trip history
+  const hist = document.getElementById('trip-history');
+  const empty = hist.querySelector('div');
+  if (empty && empty.textContent.includes('No trips')) hist.innerHTML = '';
+  const item = document.createElement('div'); item.className = 'trip-item';
+  item.innerHTML = `<div><div class="trip-dest">${currentTrip.destName.split(',')[0]}</div><div class="trip-time">Just now · ${currentTrip.distKm} km</div></div><div class="trip-earn">+₹${currentTrip.fare}</div>`;
+  hist.prepend(item);
+  // Show rating
+  document.getElementById('rate-name').textContent = currentTrip.riderName;
+  document.getElementById('active-trip-section').style.display = 'none';
+  document.getElementById('rating-section').style.display = 'block';
+  document.getElementById('d-eta-card').style.display = 'none';
+  if (routeLayer) { DMAP.removeLayer(routeLayer); routeLayer = null; }
+  if (riderPickupMarker) { DMAP.removeLayer(riderPickupMarker); riderPickupMarker = null; }
+  HR.clearRideRequest();
+  HR.toast('Trip completed! You earned ₹' + currentTrip.fare, 'success');
+  currentTrip = null;
+}
+
+function cancelTrip() {
+  if (!currentTrip) return;
+  HR.setRideStatus('cancelled');
+  document.getElementById('active-trip-section').style.display = 'none';
+  document.getElementById('d-eta-card').style.display = 'none';
+  if (routeLayer) { DMAP.removeLayer(routeLayer); routeLayer = null; }
+  currentTrip = null;
+  lastReqId = null;
+  if (driverOnline) HR.startPolling(checkForRequests, 2000);
+  const ms = document.getElementById('map-status');
+  ms.textContent = '● Online'; ms.style.color = '#1A7A4A';
+  const pill = document.getElementById('d-status-pill');
+  pill.className = 'status-pill status-online'; pill.textContent = 'Online';
+  HR.toast('Trip cancelled. Back to accepting rides.');
+}
+
+// ===== RATING =====
+function setRating(n) {
+  currentRating = n;
+  document.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('filled', i < n));
+}
+function submitRating() {
+  HR.toast('Rating submitted. Thank you!', 'success');
+  document.getElementById('rating-section').style.display = 'none';
+  if (driverOnline) {
+    lastReqId = null;
+    HR.startPolling(checkForRequests, 2000);
+    const ms = document.getElementById('map-status');
+    ms.textContent = '● Online'; ms.style.color = '#1A7A4A';
+    const pill = document.getElementById('d-status-pill');
+    pill.className = 'status-pill status-online'; pill.textContent = 'Online';
+  }
+}
+
+// ===== SOS =====
+function openSOS() {
+  document.getElementById('sos-modal').classList.add('show');
+  document.getElementById('sos-btn').classList.add('armed');
+  document.getElementById('ec1').classList.remove('sent');
+  document.getElementById('ec2').classList.remove('sent');
+  document.getElementById('sos-confirm').textContent      = 'Send SOS now';
+  document.getElementById('sos-confirm').style.background = '#D32F2F';
+  document.getElementById('sos-confirm').disabled         = false;
+  document.getElementById('sos-confirm').onclick          = triggerSOS;
+  let count = 5;
+  document.getElementById('sos-count').textContent = count;
+  document.getElementById('sos-count').style.color = '#D32F2F';
+  document.getElementById('sos-msg').textContent   = `Auto-sending in ${count} seconds. Press Cancel if you're safe.`;
+  sosTimer = setInterval(() => {
+    count--;
+    document.getElementById('sos-count').textContent = count;
+    document.getElementById('sos-msg').textContent   = `Auto-sending in ${count} seconds. Press Cancel if you're safe.`;
+    if (count <= 0) { clearInterval(sosTimer); triggerSOS(); }
+  }, 1000);
+}
+
+function closeSOS() {
+  clearInterval(sosTimer); sosTimer = null;
+  document.getElementById('sos-modal').classList.remove('show');
+  document.getElementById('sos-btn').classList.remove('armed');
+}
+
+async function triggerSOS() {
+  clearInterval(sosTimer); sosTimer = null;
+  HR.triggerSOS('driver');
+
+  // Immediately lock button and show sending state
+  document.getElementById('sos-confirm').disabled  = true;
+  document.getElementById('sos-count').textContent = '...';
+  document.getElementById('sos-count').style.color = '#E65100';
+  document.getElementById('sos-msg').textContent   = 'Getting your location & sending SMS...';
+
+  const session = HR.getSession();
+  const user    = session ? HR.getUser(session.phone) : null;
+  let smsOk     = false;
+
+  if (user && user.ecPhone) {
+    try {
+      const result = await HRSos.send({
+        role:      'driver',
+        userName:  user.name,
+        userPhone: user.phone,
+        ecName:    user.ecName  || 'Emergency Contact',
+        ecPhone:   user.ecPhone,
+      });
+      smsOk = result.sms;
+      const ec1name = document.getElementById('ec1-name');
+      if (ec1name) {
+        // Append delivery status next to contact name
+        const statusSpan = document.getElementById('ec1-sos-status') || (() => {
+          const s = document.createElement('span');
+          s.id = 'ec1-sos-status';
+          s.style.cssText = 'margin-left:auto;font-size:11px;color:var(--muted)';
+          ec1name.parentElement.appendChild(s);
+          return s;
+        })();
+        statusSpan.textContent = smsOk ? '✓ SMS sent' : '✓ Call opened';
+      }
+    } catch(e) {
+      console.error('[SOS driver]', e);
+    }
+  } else {
+    HR.toast('Tip: Add an emergency contact in your profile for SMS alerts.', 'default');
+  }
+
+  // Success state
+  document.getElementById('sos-count').textContent        = '✓';
+  document.getElementById('sos-count').style.color        = '#1A7A4A';
+  document.getElementById('sos-msg').textContent          = 'SOS sent! Help is coming.';
+  document.getElementById('sos-confirm').textContent      = '✓ Help is coming';
+  document.getElementById('sos-confirm').style.background = '#1A7A4A';
+  document.getElementById('sos-confirm').disabled         = false;
+  document.getElementById('sos-confirm').onclick          = closeSOS;
+
+  setTimeout(() => document.getElementById('ec1').classList.add('sent'), 200);
+  setTimeout(() => document.getElementById('ec2').classList.add('sent'), 700);
+
+  HR.toast(
+    smsOk ? '🆘 SOS sent! SMS delivered to your emergency contact.' : '🆘 SOS triggered! Call opened to emergency contact.',
+    'danger'
+  );
+
+  setTimeout(() => { closeSOS(); document.getElementById('sos-count').style.color = '#D32F2F'; }, 6000);
+}
+
+// ===== INIT =====
+(function init() {
+  const session = HR.getSession();
+  if (session && session.role === 'driver') { updateDriverUI(session); showPage('app'); }
+  else showPage('login');
+})();
+</script>
+</body>
+</html>

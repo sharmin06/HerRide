@@ -1,0 +1,5 @@
+.dist
+.vscode
+mnt
+driver_sos_patch.js
+node_modules
