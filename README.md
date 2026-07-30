@@ -104,6 +104,9 @@ https://canva.link/e0g7ewb7zlwaj8i
 The landing page introduces the platform and provides access to rider and driver experiences.
 
 <img width="1897" height="911" alt="Landing Page" src="https://github.com/user-attachments/assets/bff725ba-d2bd-4568-8a90-1c32217d49a0" />
+<img width="1895" height="905" alt="image" src="https://github.com/user-attachments/assets/bc44cfda-be00-4a42-a5be-49385a9dab72" />
+<img width="1897" height="912" alt="image" src="https://github.com/user-attachments/assets/578fbbc1-f6db-4dd5-8e29-d771533fec0f" />
+
 
 ---
 
